@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model cart {
+  id         BigInt       @id @default(autoincrement())
+  user_id    BigInt       @unique
+  updated_at DateTime?    @default(now()) @db.Timestamp(6)
+  cart_items cart_items[]
+}
+
+model cart_items {
+  id         BigInt   @id @default(autoincrement())
+  cart_id    BigInt
+  product_id BigInt
+  quantity   Int
+  cart       cart     @relation(fields: [cart_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_cartitems_cart")
+  products   products @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_cartitems_product")
+}
+
+model categories {
+  id          BigInt     @id @default(autoincrement())
+  name        String?    @db.VarChar(100)
+  description String?
+  products    products[]
+}
+
+model feedback {
+  id         BigInt    @id @default(autoincrement())
+  user_id    BigInt?
+  name       String?   @db.VarChar(255)
+  email      String?   @db.VarChar(255)
+  text       String?
+  created_at DateTime? @default(now()) @db.Timestamp(6)
+}
+
+model orders {
+  id               BigInt            @id @default(autoincrement())
+  user_id          BigInt?
+  order_number     String?           @unique @db.VarChar(50)
+  total_amount     Decimal?          @db.Decimal(10, 2)
+  payment_method   String?           @db.VarChar(50)
+  status           order_status_type @default(Pending)
+  shipping_address String?
+  order_date       DateTime?         @db.Timestamp(6)
+  orders_item      orders_item[]
+}
+
+model orders_item {
+  id         BigInt    @id @default(autoincrement())
+  order_id   BigInt?
+  product_id BigInt?
+  quantity   Int?
+  price      Decimal?  @db.Decimal(10, 2)
+  orders     orders?   @relation(fields: [order_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_orderitem_order")
+  products   products? @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_orderitem_product")
+}
+
+model products {
+  id          BigInt        @id @default(autoincrement())
+  name        String?       @db.VarChar(255)
+  description String?
+  price       Decimal?      @db.Decimal(10, 2)
+  stock       Int?
+  category_id BigInt?
+  vendor_id   BigInt?
+  image_url   String?       @db.VarChar(255)
+  is_active   Boolean?      @default(true)
+  cart_items  cart_items[]
+  orders_item orders_item[]
+  categories  categories?   @relation(fields: [category_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_product_category")
+  vendors     vendors?      @relation(fields: [vendor_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_product_vendor")
+}
+
+model users {
+  id              BigInt       @id @default(autoincrement())
+  username        String?      @unique @db.VarChar(255)
+  email           String?      @unique @db.VarChar(255)
+  password        String?      @db.VarChar(255)
+  dob             DateTime     @db.Date 
+  gender          gender_type?
+  address         String?
+  city            String?      @db.VarChar(100)
+  contact_no      String?      @db.VarChar(20)
+  paypal_id       String?      @db.VarChar(255)
+  profile_picture String?      @db.VarChar(255)
+  role_id         Int          @default(2)
+  created_at      DateTime? @default(now()) @db.Timestamp(6)
+  updated_at      DateTime? @default(now()) @db.Timestamp(6)
+}
+
+model vendors {
+  id               BigInt              @id @default(autoincrement())
+  user_id          BigInt?
+  shop_name        String?             @db.VarChar(255)
+  shop_description String?
+  status           vendor_status_type? @default(pending)
+  created_at       DateTime? @default(now()) @db.Timestamp(6)
+  products         products[]
+}
+
+enum gender_type {
+  male
+  female
+}
+
+enum order_status_type {
+  Pending
+  Processing
+  Shipped
+  Delivered
+  Cancelled
+}
+
+enum vendor_status_type {
+  pending
+  approved
+  rejected
+}
